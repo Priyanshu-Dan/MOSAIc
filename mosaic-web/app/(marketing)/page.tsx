@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import AeroShards from "@/components/AeroShards";
 import { ArrowRight, Sparkles, Database, Network, Search } from "lucide-react";
 import { MosaicLogo, MosaicIcon } from "@/components/ui/mosaic-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -35,10 +36,43 @@ export default function LandingPage() {
       <main className="flex-1">
         <section className="relative overflow-hidden px-6 flex flex-col items-center justify-center min-h-[calc(100vh-80px)] pb-20">
           {/* Background glows */}
-          <div className="absolute left-1/2 top-0 -z-10 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-[color:var(--mosaic-violet)]/10 blur-[120px] pointer-events-none" />
-          <div className="absolute right-0 top-40 -z-10 w-[600px] h-[600px] rounded-full bg-[color:var(--mosaic-teal)]/10 blur-[120px] pointer-events-none" />
+          
 
-          <div className="mx-auto max-w-4xl text-center">
+          <div className="absolute inset-0">
+            <AeroShards
+              backgroundColor="#070B14"
+              shardColor="#7C3AED"
+              accentColor="#38BDF8"
+              placement="full"
+              material="chrome"
+              detail="balanced"
+              effect="ascii"
+              flow="stream"
+              rippleIntensity={0.6}
+              holdToGather
+              scale={0.85}
+              spread={0.95}
+              depth={1}
+              speed={1.2}
+              spin={1.25}
+              interaction="repel"
+              density={1.5}
+              shardSize={1.1}
+              stretch={1}
+              turbulence={1}
+              glow={1}
+              edgeSoftness={2}
+              bloom={1.1}
+              grain={0.06}
+              chromaticAberration={0.0075}
+              transitionDuration={1}
+              interactionRadius={1.5}
+              interactionStrength={0.5}
+              paused={false}
+            />
+          </div>
+
+          <div className="relative z-10 w-full mx-auto max-w-4xl text-center">
             <div className="mx-auto mb-10 flex h-16 w-fit px-8 items-center justify-center rounded-2xl bg-card border border-border shadow-sm animate-float">
               <MosaicLogo size="lg" />
             </div>
@@ -135,6 +169,8 @@ export default function LandingPage() {
     </div>
   );
 }
+
+
 
 
 

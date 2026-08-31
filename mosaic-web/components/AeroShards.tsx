@@ -1,3 +1,4 @@
+﻿"use client";
 import { useEffect, useRef, useState } from 'react';
 import { draw, effect, frame, init, sampler, surface, target, uniforms } from 'vgpu';
 import type { Frame } from 'vgpu';
@@ -902,7 +903,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
 }
 `;
 
-// Compact 5×7 glyphs keep ASCII self-contained: no font downloads, canvas atlas, or readbacks.
+// Compact 5Ã—7 glyphs keep ASCII self-contained: no font downloads, canvas atlas, or readbacks.
 // Space, punctuation, directional strokes, and dense glyphs cover the six shape samples.
 const ASCII_GLYPHS = [
   [0, 0, 0, 0, 0, 0, 0], // space
@@ -1045,7 +1046,7 @@ const STYLE_SHADER = `${STYLE_COMMON}
 const GLYPHS = array<vec2u, ${ASCII_GLYPHS.length}>(
   ${ASCII_GLYPHS.map(rows => `vec2u(${rows.slice(0, 4).reduce((sum, row, i) => sum + row * 2 ** (i * 5), 0)}u, ${rows.slice(4).reduce((sum, row, i) => sum + row * 2 ** (i * 5), 0)}u)`).join(',\n  ')}
 );
-// A centered Bayer screen distributes quantization error across a stable 4×4 grid.
+// A centered Bayer screen distributes quantization error across a stable 4Ã—4 grid.
 const THRESHOLDS = array<f32, 16>(
   0.03125, 0.53125, 0.15625, 0.65625, 0.78125, 0.28125, 0.90625, 0.40625,
   0.21875, 0.71875, 0.09375, 0.59375, 0.96875, 0.46875, 0.84375, 0.34375
@@ -2143,3 +2144,4 @@ export default function AeroShards({
     </div>
   );
 }
+
