@@ -7,43 +7,42 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-[color:var(--mosaic-teal-subtle)] selection:text-[color:var(--mosaic-teal)]">
+
+            {/* Floating Top-Left Logo */}
+      <div className="absolute top-6 left-6 z-50">
+        <Link href="/" className="flex items-center gap-2 transition-opacity hover:opacity-80">
+          <MosaicLogo size="lg" />
+        </Link>
+      </div>
+{/* Floating Top-Right Actions */}
+      <div className="absolute top-6 right-6 z-50 flex items-center gap-4">
+        <ThemeToggle />
+        <Link
+          href="/dashboard"
+          className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          Sign In
+        </Link>
+        <Link
+          href="/dashboard"
+          className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background hover:opacity-90 transition-opacity shadow-sm"
+        >
+          Sign Up
+        </Link>
+      </div>
       
-      {/* ── Navigation ────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link href="/" className="flex items-center gap-2">
-            <MosaicLogo size="sm" />
-          </Link>
-          <div className="flex items-center gap-4">
-            <ThemeToggle />
-            <Link
-              href="/dashboard"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/dashboard"
-              className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background hover:opacity-90 transition-opacity"
-            >
-              Sign Up
-            </Link>
-          </div>
-        </div>
-      </header>
+      
 
       {/* ── Hero Section ──────────────────────────────────────────────── */}
       <main className="flex-1">
-        <section className="relative overflow-hidden px-6 flex flex-col items-center justify-center min-h-[calc(100vh-80px)] pb-20">
+        <section className="relative overflow-hidden px-6 flex flex-col items-center justify-center min-h-screen pb-20">
           {/* Background glows */}
           
 
           <HeroBackground />
 
           <div className="relative z-10 w-full mx-auto max-w-4xl text-center">
-            <div className="mx-auto mb-10 flex h-16 w-fit px-8 items-center justify-center rounded-2xl bg-card border border-border shadow-sm animate-float">
-              <MosaicLogo size="lg" />
-            </div>
+            
 
             <h1 className="mb-6 text-5xl font-bold tracking-tight text-foreground md:text-7xl lg:text-8xl">
               Your knowledge,<br />
@@ -137,6 +136,12 @@ export default function LandingPage() {
     </div>
   );
 }
+
+
+
+
+
+
 
 
 
