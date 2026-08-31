@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import AeroShards from "@/components/AeroShards";
+import { HeroBackground } from "@/components/home/hero-background";
 import { ArrowRight, Sparkles, Database, Network, Search } from "lucide-react";
 import { MosaicLogo, MosaicIcon } from "@/components/ui/mosaic-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -38,39 +38,7 @@ export default function LandingPage() {
           {/* Background glows */}
           
 
-          <div className="absolute inset-0">
-            <AeroShards
-              backgroundColor="#070B14"
-              shardColor="#7C3AED"
-              accentColor="#38BDF8"
-              placement="full"
-              material="chrome"
-              detail="balanced"
-              effect="ascii"
-              flow="stream"
-              rippleIntensity={0.6}
-              holdToGather
-              scale={0.85}
-              spread={0.95}
-              depth={1}
-              speed={1.2}
-              spin={1.25}
-              interaction="repel"
-              density={1.5}
-              shardSize={1.1}
-              stretch={1}
-              turbulence={1}
-              glow={1}
-              edgeSoftness={2}
-              bloom={1.1}
-              grain={0.06}
-              chromaticAberration={0.0075}
-              transitionDuration={1}
-              interactionRadius={1.5}
-              interactionStrength={0.5}
-              paused={false}
-            />
-          </div>
+          <HeroBackground />
 
           <div className="relative z-10 w-full mx-auto max-w-4xl text-center">
             <div className="mx-auto mb-10 flex h-16 w-fit px-8 items-center justify-center rounded-2xl bg-card border border-border shadow-sm animate-float">
@@ -169,6 +137,7 @@ export default function LandingPage() {
     </div>
   );
 }
+
 
 
 
