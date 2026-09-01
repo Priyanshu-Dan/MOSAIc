@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
@@ -24,7 +24,7 @@ async def chat_stream(req: ChatRequest, user_id: str = Depends(verify_clerk_toke
     embedding_str = f"[{','.join(map(str, query_embedding))}]"
 
     # 2. Search Database for Top 15 matches
-    raw_chunks = await search_chunks(embedding_str, limit=15)
+    raw_chunks = await search_chunks(embedding_str, user_id, limit=15)
 
     # 3. Rerank down to the Top 5 most relevant
     best_chunks = rerank_chunks(req.message, raw_chunks, top_n=5)

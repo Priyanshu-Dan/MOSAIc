@@ -71,6 +71,7 @@ async def init_db():
         """)
         
         alter_doc_queries = [
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS chunk_count INTEGER DEFAULT 0;",
             "ALTER TABLE documents ADD COLUMN IF NOT EXISTS title VARCHAR(255);",
             "ALTER TABLE documents ADD COLUMN IF NOT EXISTS original_filename VARCHAR(255);",
             "ALTER TABLE documents ADD COLUMN IF NOT EXISTS source_type VARCHAR(50);",
@@ -82,7 +83,8 @@ async def init_db():
             "ALTER TABLE documents ADD COLUMN IF NOT EXISTS word_count INTEGER;",
             "ALTER TABLE documents ADD COLUMN IF NOT EXISTS summary TEXT;",
             "ALTER TABLE documents ADD COLUMN IF NOT EXISTS content_hash VARCHAR(64);",
-            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS error_message TEXT;"
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS error_message TEXT;",
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS user_id TEXT;"
         ]
         for q in alter_doc_queries:
             await conn.execute(q)
@@ -94,6 +96,8 @@ async def init_db():
         ]
         for q in alter_chunk_queries:
             await conn.execute(q)
+
+        await conn.execute("CREATE INDEX IF NOT EXISTS idx_documents_user_id ON documents(user_id);")
             
         logger.info("Database schema initialized successfully.")
     except Exception as e:
@@ -109,24 +113,24 @@ def require_db():
     if not DATABASE_AVAILABLE:
         raise DatabaseUnavailableError("mosAIc cannot access its database right now.")
 
-async def create_document(original_filename: str, source_type: str, file_size: int, content_hash: str) -> int:
+async def create_document(original_filename: str, source_type: str, file_size: int, content_hash: str, user_id: str) -> int:
     require_db()
     conn = await get_db_connection()
     try:
         row = await conn.fetchrow(
             """
             INSERT INTO documents 
-            (original_filename, filename, source_type, file_size, content_hash, processing_status) 
-            VALUES ($1, $2, $3, $4, $5, 'UPLOADING') 
+            (original_filename, filename, source_type, file_size, content_hash, processing_status, user_id) 
+            VALUES ($1, $2, $3, $4, $5, 'UPLOADING', $6) 
             RETURNING id
             """,
-            original_filename, original_filename, source_type, file_size, content_hash
+            original_filename, original_filename, source_type, file_size, content_hash, user_id
         )
         return row["id"]
     finally:
         await conn.close()
 
-async def update_document_success(document_id: int, chunk_count: int, page_count: int = None, word_count: int = None):
+async def update_document_success(document_id: int, chunk_count: int, user_id: str, page_count: int = None, word_count: int = None):
     require_db()
     conn = await get_db_connection()
     try:
@@ -135,14 +139,14 @@ async def update_document_success(document_id: int, chunk_count: int, page_count
             UPDATE documents 
             SET processing_status = 'COMPLETED', processed_at = CURRENT_TIMESTAMP,
                 chunk_count = $2, page_count = $3, word_count = $4
-            WHERE id = $1
+            WHERE id = $1 AND user_id = $5
             """,
-            document_id, chunk_count, page_count, word_count
+            document_id, chunk_count, page_count, word_count, user_id
         )
     finally:
         await conn.close()
 
-async def update_document_error(document_id: int, error_message: str):
+async def update_document_error(document_id: int, error_message: str, user_id: str):
     # Do not crash if DB is down during error handling, but we can't update either.
     if not DATABASE_AVAILABLE:
         return
@@ -153,9 +157,9 @@ async def update_document_error(document_id: int, error_message: str):
                 """
                 UPDATE documents 
                 SET processing_status = 'FAILED', processed_at = CURRENT_TIMESTAMP, error_message = $2
-                WHERE id = $1
+                WHERE id = $1 AND user_id = $3
                 """,
-                document_id, error_message
+                document_id, error_message, user_id
             )
         finally:
             await conn.close()
@@ -212,7 +216,7 @@ async def insert_chunks(document_id: int, chunk_data: list[dict]):
     finally:
         await conn.close()
 
-async def get_all_documents():
+async def get_all_documents(user_id: str):
     require_db()
     conn = await get_db_connection()
     try:
@@ -220,23 +224,25 @@ async def get_all_documents():
             """
             SELECT id, original_filename as filename, chunk_count, created_at, processing_status, error_message 
             FROM documents 
+            WHERE user_id = $1
             ORDER BY created_at DESC
-            """
+            """,
+            user_id
         )
         return [dict(row) for row in rows]
     finally:
         await conn.close()
 
-async def get_document_by_id(document_id: int):
+async def get_document_by_id(document_id: int, user_id: str):
     require_db()
     conn = await get_db_connection()
     try:
-        row = await conn.fetchrow("SELECT * FROM documents WHERE id = $1", document_id)
+        row = await conn.fetchrow("SELECT * FROM documents WHERE id = $1 AND user_id = $2", document_id, user_id)
         return dict(row) if row else None
     finally:
         await conn.close()
 
-async def search_chunks(embedding_str: str, limit: int = 15):
+async def search_chunks(embedding_str: str, user_id: str, limit: int = 15):
     require_db()
     conn = await get_db_connection()
     try:
@@ -245,12 +251,27 @@ async def search_chunks(embedding_str: str, limit: int = 15):
                    1 - (c.embedding <=> $1::vector) AS similarity
             FROM chunks c
             JOIN documents d ON c.document_id = d.id
+            WHERE d.user_id = $3
             ORDER BY c.embedding <=> $1::vector
             LIMIT $2
         """
-        rows = await conn.fetch(query, embedding_str, limit)
+        rows = await conn.fetch(query, embedding_str, limit, user_id)
         return [dict(row) for row in rows]
     finally:
         await conn.close()
 
 
+
+async def delete_document(document_id: int, user_id: str) -> bool:
+    """Delete a document only if owned by user_id. Returns True if a row was deleted."""
+    require_db()
+    conn = await get_db_connection()
+    try:
+        result = await conn.execute(
+            "DELETE FROM documents WHERE id = $1 AND user_id = $2",
+            document_id, user_id
+        )
+        # result is e.g. "DELETE 1" or "DELETE 0"
+        return result.endswith("1")
+    finally:
+        await conn.close()

@@ -1,4 +1,4 @@
-﻿import os
+import os
 import tempfile
 import hashlib
 from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException
@@ -11,7 +11,8 @@ from services.database import (
     update_document_error, 
     insert_chunks, 
     get_all_documents,
-    get_document_by_id
+    get_document_by_id,
+    delete_document
 )
 from services.embeddings import generate_embeddings
 from services.parser import parse_document, parse_url
@@ -37,7 +38,8 @@ async def upload_file(file: UploadFile = File(...), user_id: str = Depends(verif
         original_filename=file.filename,
         source_type="file",
         file_size=file_size,
-        content_hash=c_hash
+        content_hash=c_hash,
+        user_id=user_id
     )
 
     with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
@@ -65,7 +67,7 @@ async def upload_file(file: UploadFile = File(...), user_id: str = Depends(verif
 
         page_count = len(parsed_docs)
         word_count = len(full_text.split())
-        await update_document_success(doc_id, len(chunk_dicts), page_count, word_count)
+        await update_document_success(doc_id, len(chunk_dicts), user_id, page_count, word_count)
 
         return {
             "status": "success",
@@ -76,7 +78,7 @@ async def upload_file(file: UploadFile = File(...), user_id: str = Depends(verif
 
     except Exception as e:
         logger.error(f"Ingestion failed for {doc_id}: {e}")
-        await update_document_error(doc_id, "Processing failed")
+        await update_document_error(doc_id, "Processing failed", user_id)
         return JSONResponse(status_code=500, content={"error": {"code": "PROCESSING_FAILED", "message": "An error occurred while processing the document."}})
         
     finally:
@@ -95,7 +97,8 @@ async def ingest_url(req: UrlIngestRequest, user_id: str = Depends(verify_clerk_
         original_filename=req.url,
         source_type="url",
         file_size=0,
-        content_hash=""
+        content_hash="",
+        user_id=user_id
     )
 
     try:
@@ -118,7 +121,7 @@ async def ingest_url(req: UrlIngestRequest, user_id: str = Depends(verify_clerk_
         
         page_count = 1
         word_count = len(full_text.split())
-        await update_document_success(doc_id, len(chunk_dicts), page_count, word_count)
+        await update_document_success(doc_id, len(chunk_dicts), user_id, page_count, word_count)
 
         return {
             "status": "success",
@@ -129,17 +132,24 @@ async def ingest_url(req: UrlIngestRequest, user_id: str = Depends(verify_clerk_
 
     except Exception as e:
         logger.error(f"URL Ingestion failed for {doc_id}: {e}")
-        await update_document_error(doc_id, "URL processing failed")
+        await update_document_error(doc_id, "URL processing failed", user_id)
         return JSONResponse(status_code=500, content={"error": {"code": "PROCESSING_FAILED", "message": "An error occurred while processing the URL."}})
 
 @router.get("/documents")
 async def list_documents(user_id: str = Depends(verify_clerk_token)):
-    docs = await get_all_documents()
+    docs = await get_all_documents(user_id)
     return {"status": "success", "data": docs}
     
 @router.get("/documents/{document_id}")
 async def get_document(document_id: int, user_id: str = Depends(verify_clerk_token)):
-    doc = await get_document_by_id(document_id)
+    doc = await get_document_by_id(document_id, user_id)
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
     return {"status": "success", "data": doc}
+
+@router.delete("/documents/{document_id}")
+async def remove_document(document_id: int, user_id: str = Depends(verify_clerk_token)):
+    deleted = await delete_document(document_id, user_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return {"status": "success", "message": "Document deleted"}
