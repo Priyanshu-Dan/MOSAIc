@@ -1,6 +1,6 @@
-import json
+﻿import json
 import os
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from google import genai
@@ -9,6 +9,7 @@ from google.genai import types
 from services.embeddings import get_query_embedding
 from services.database import search_chunks
 from services.reranker import rerank_chunks
+from services.auth import verify_clerk_token
 
 router = APIRouter()
 
@@ -16,10 +17,7 @@ class ChatRequest(BaseModel):
     message: str
 
 @router.post("/chat")
-async def chat_stream(req: ChatRequest, authorization: str = Header(None)):
-    admin_key = os.getenv("ADMIN_SECRET_KEY")
-    if authorization != f"Bearer {admin_key}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
+async def chat_stream(req: ChatRequest, user_id: str = Depends(verify_clerk_token)):
 
     # 1. Convert user question to a vector
     query_embedding = await get_query_embedding(req.message)
@@ -48,14 +46,12 @@ async def chat_stream(req: ChatRequest, authorization: str = Header(None)):
     client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
     async def generate():
-        # Step A: Send the retrieved sources to the frontend first so it can build the citation UI
         sources_list = [
             {"id": c["id"], "filename": c["meta"]["filename"], "text": c["text"], "score": c["score"]} 
             for c in best_chunks
         ]
         yield f"data: {json.dumps({'type': 'sources', 'data': sources_list})}\n\n"
 
-        # Step B: Stream the Gemini text response word-by-word
         response = client.models.generate_content_stream(
             model="gemini-2.5-flash",
             contents=req.message,
@@ -66,7 +62,6 @@ async def chat_stream(req: ChatRequest, authorization: str = Header(None)):
             if chunk.text:
                 yield f"data: {json.dumps({'type': 'text', 'text': chunk.text})}\n\n"
         
-        # Step C: Signal completion
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(generate(), media_type="text/event-stream")

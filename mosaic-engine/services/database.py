@@ -117,10 +117,10 @@ async def create_document(original_filename: str, source_type: str, file_size: i
             """
             INSERT INTO documents 
             (original_filename, filename, source_type, file_size, content_hash, processing_status) 
-            VALUES ($1, $1, $2, $3, $4, 'UPLOADING') 
+            VALUES ($1, $2, $3, $4, $5, 'UPLOADING') 
             RETURNING id
             """,
-            original_filename, source_type, file_size, content_hash
+            original_filename, original_filename, source_type, file_size, content_hash
         )
         return row["id"]
     finally:
@@ -252,4 +252,5 @@ async def search_chunks(embedding_str: str, limit: int = 15):
         return [dict(row) for row in rows]
     finally:
         await conn.close()
+
 

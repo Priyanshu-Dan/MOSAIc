@@ -1,7 +1,7 @@
 ﻿import os
 import tempfile
 import hashlib
-from fastapi import APIRouter, UploadFile, File, Form, Header, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -17,6 +17,7 @@ from services.embeddings import generate_embeddings
 from services.parser import parse_document, parse_url
 from services.chunker import chunk_document_content
 from services.security import scan_for_secrets, is_safe_url
+from services.auth import verify_clerk_token
 import logging
 
 logger = logging.getLogger(__name__)
@@ -26,11 +27,7 @@ def hash_content(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 @router.post("/upload")
-async def upload_file(file: UploadFile = File(...), authorization: str = Header(None)):
-    admin_key = os.getenv("ADMIN_SECRET_KEY")
-    if authorization != f"Bearer {admin_key}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
-
+async def upload_file(file: UploadFile = File(...), user_id: str = Depends(verify_clerk_token)):
     content = await file.read()
     file_size = len(content)
     c_hash = hash_content(content)
@@ -90,11 +87,7 @@ class UrlIngestRequest(BaseModel):
     url: str
 
 @router.post("/from-url")
-async def ingest_url(req: UrlIngestRequest, authorization: str = Header(None)):
-    admin_key = os.getenv("ADMIN_SECRET_KEY")
-    if authorization != f"Bearer {admin_key}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
-
+async def ingest_url(req: UrlIngestRequest, user_id: str = Depends(verify_clerk_token)):
     if not is_safe_url(req.url):
         return JSONResponse(status_code=400, content={"error": {"code": "INVALID_URL", "message": "Invalid or unsafe URL provided."}})
 
@@ -140,20 +133,12 @@ async def ingest_url(req: UrlIngestRequest, authorization: str = Header(None)):
         return JSONResponse(status_code=500, content={"error": {"code": "PROCESSING_FAILED", "message": "An error occurred while processing the URL."}})
 
 @router.get("/documents")
-async def list_documents(authorization: str = Header(None)):
-    admin_key = os.getenv("ADMIN_SECRET_KEY")
-    if authorization != f"Bearer {admin_key}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
-
+async def list_documents(user_id: str = Depends(verify_clerk_token)):
     docs = await get_all_documents()
     return {"status": "success", "data": docs}
     
 @router.get("/documents/{document_id}")
-async def get_document(document_id: int, authorization: str = Header(None)):
-    admin_key = os.getenv("ADMIN_SECRET_KEY")
-    if authorization != f"Bearer {admin_key}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
-
+async def get_document(document_id: int, user_id: str = Depends(verify_clerk_token)):
     doc = await get_document_by_id(document_id)
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")

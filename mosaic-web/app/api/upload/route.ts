@@ -1,16 +1,19 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 
 const BACKEND_URL = process.env.MOSAIC_API_URL ?? "http://localhost:8000";
-const ADMIN_KEY = process.env.MOSAIC_ADMIN_KEY ?? "";
 
 export async function POST(request: NextRequest) {
   try {
+    const { getToken } = await auth();
+    const token = await getToken();
+
     const formData = await request.formData();
 
     const backendRes = await fetch(`${BACKEND_URL}/api/upload`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${ADMIN_KEY}`,
+        Authorization: `Bearer ${token}`,
       },
       body: formData,
     });

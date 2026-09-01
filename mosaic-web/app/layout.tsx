@@ -1,11 +1,8 @@
 ﻿import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 
-/* ── Fonts ──
-   Inter  - free alternative to Google Sans (Gemini) & Söhne (ChatGPT)
-   JetBrains Mono - clean monospace for code / metadata
-*/
 const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
@@ -34,7 +31,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
-        {/* Flash-free theme: sets .dark class before first paint */}
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem('mosaic-theme');if(t==='dark'||(t===null&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`,
@@ -42,7 +38,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="flex h-screen flex-col overflow-hidden bg-background">
-        {children}
+        <ClerkProvider>
+          {children}
+        </ClerkProvider>
       </body>
     </html>
   );

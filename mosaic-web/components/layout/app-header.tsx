@@ -5,6 +5,7 @@ import { Search, Menu, Command, X } from "lucide-react";
 import Link from "next/link";
 import { MosaicLogo } from "@/components/ui/mosaic-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { UserButton, Show } from "@clerk/nextjs";
 import { Sidebar } from "@/components/layout/sidebar";
 import { cn } from "@/lib/utils";
 
@@ -79,12 +80,10 @@ export function AppHeader() {
           </div>
 
           {/* User avatar */}
-          <div
-            className="ml-1 hidden md:flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-semibold select-none"
-            style={{ background: "var(--mosaic-teal-subtle)", color: "var(--mosaic-teal)" }}
-            title="Profile"
-          >
-            P
+          <div className="ml-1 hidden md:flex items-center justify-center">
+            <Show when="signed-in">
+              <UserButton />
+            </Show>
           </div>
 
           {/* Mobile: Hamburger (Right side like snippet) */}
@@ -127,5 +126,7 @@ export function AppHeader() {
     </>
   );
 }
+
+
 
 

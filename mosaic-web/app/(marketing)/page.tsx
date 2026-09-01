@@ -3,6 +3,7 @@ import { HeroBackground } from "@/components/home/hero-background";
 import { ArrowRight, Sparkles, Database, Network, Search } from "lucide-react";
 import { MosaicLogo, MosaicIcon } from "@/components/ui/mosaic-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { SignInButton, SignUpButton, Show, UserButton } from "@clerk/nextjs";
 
 export default function LandingPage() {
   return (
@@ -17,18 +18,24 @@ export default function LandingPage() {
 {/* Floating Top-Right Actions */}
       <div className="absolute top-6 right-6 z-50 flex items-center gap-4">
         <ThemeToggle />
-        <Link
-          href="/dashboard"
-          className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          Sign In
-        </Link>
-        <Link
-          href="/dashboard"
-          className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background hover:opacity-90 transition-opacity shadow-sm"
-        >
-          Sign Up
-        </Link>
+        <Show when="signed-out">
+          <SignInButton mode="modal">
+            <button className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+              Sign In
+            </button>
+          </SignInButton>
+          <SignUpButton mode="modal">
+            <button className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background hover:opacity-90 transition-opacity shadow-sm">
+              Sign Up
+            </button>
+          </SignUpButton>
+        </Show>
+        <Show when="signed-in">
+          <Link href="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mr-2">
+            Dashboard
+          </Link>
+          <UserButton />
+        </Show>
       </div>
       
       
@@ -136,6 +143,8 @@ export default function LandingPage() {
     </div>
   );
 }
+
+
 
 
 

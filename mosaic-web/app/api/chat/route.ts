@@ -1,20 +1,21 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 
-/**
- * Proxy for POST /api/chat → FastAPI backend.
- *
- * Required env vars (set in .env.local):
- *   MOSAIC_API_URL — e.g. http://localhost:8000  (default)
- */
 const BACKEND_URL = process.env.MOSAIC_API_URL ?? "http://localhost:8000";
 
 export async function POST(request: NextRequest) {
   try {
+    const { getToken } = await auth();
+    const token = await getToken();
+
     const body = await request.json();
 
     const backendRes = await fetch(`${BACKEND_URL}/api/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { 
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
       body: JSON.stringify(body),
     });
 
