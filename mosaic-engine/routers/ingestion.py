@@ -7,7 +7,7 @@ from services.storage import upload_to_supabase
 from services.parser import parse_pdf_to_markdown
 from services.chunker import chunk_markdown
 from services.embeddings import generate_embeddings
-from services.database import save_document_and_chunks
+from services.database import save_document_and_chunks, get_all_documents, delete_document
 
 router = APIRouter()
 
@@ -63,3 +63,26 @@ async def upload_document(
 
     finally:
         os.remove(tmp_path)
+        
+@router.get("/documents")
+async def list_documents(authorization: Optional[str] = Header(None)):
+    admin_key = os.getenv("ADMIN_SECRET_KEY")
+    if authorization != f"Bearer {admin_key}":
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    docs = await get_all_documents()
+    return {"status": "success", "data": docs}
+
+
+@router.delete("/documents/{doc_id}")
+async def remove_document(
+    doc_id: str, 
+    authorization: Optional[str] = Header(None)
+):
+    admin_key = os.getenv("ADMIN_SECRET_KEY")
+    if authorization != f"Bearer {admin_key}":
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    await delete_document(doc_id)
+    # Note: In a production app, you would also delete the file from Supabase here
+    return {"status": "success", "message": f"Document {doc_id} deleted."}

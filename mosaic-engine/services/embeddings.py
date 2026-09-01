@@ -20,3 +20,11 @@ async def generate_embeddings(chunks: list[str]) -> list[dict]:
         })
         
     return chunk_data
+
+async def get_query_embedding(query: str) -> list[float]:
+    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+    result = client.models.embed_content(
+        model="text-embedding-004",
+        contents=query
+    )
+    return result.embeddings[0].values
